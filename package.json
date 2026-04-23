@@ -10,13 +10,19 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx server/db/migrate.ts",
     "db:studio": "drizzle-kit studio",
-    "setup": "pnpm db:generate && pnpm db:migrate"
+    "setup": "pnpm db:generate && pnpm db:migrate && pnpm db:migrate:d1:local",
+    "db:migrate:d1:local": "for f in drizzle/*.sql; do wrangler d1 execute sub-converter --local --file=$f; done",
+    "db:migrate:d1:remote": "for f in drizzle/*.sql; do wrangler d1 execute sub-converter --file=$f; done",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "pnpm cf:build && wrangler dev",
+    "cf:deploy": "pnpm cf:build && wrangler deploy"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",
     "@cloudflare/workers-types": "^4.20260413.1",
     "@hookform/resolvers": "^5.2.2",
     "@libsql/client": "^0.17.2",
+    "@opennextjs/cloudflare": "^1.19.1",
     "@radix-ui/react-label": "^2.1.8",
     "@radix-ui/react-slot": "^1.2.4",
     "@tanstack/react-query": "^5.99.0",
@@ -52,6 +58,7 @@
     "eslint-config-next": "16.2.3",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.82.2"
   }
 }

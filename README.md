@@ -42,7 +42,7 @@
 
 - **框架**: [Next.js 16](https://nextjs.org) (App Router) + React 19
 - **API**: [tRPC v11](https://trpc.io) + TanStack Query
-- **数据库**: SQLite via [Drizzle ORM](https://orm.drizzle.team) + better-sqlite3
+- **数据库**: SQLite (本地) / Cloudflare D1 (生产) via [Drizzle ORM](https://orm.drizzle.team)
 - **UI**: [shadcn/ui](https://ui.shadcn.com) + [Tailwind CSS v4](https://tailwindcss.com)
 - **表单**: React Hook Form + Zod
 - **包管理**: pnpm
@@ -85,6 +85,80 @@ pnpm run start        # 启动生产服务器
 pnpm run db:generate  # 生成数据库迁移文件
 pnpm run db:migrate   # 执行数据库迁移
 pnpm run db:studio    # 打开 Drizzle Studio（可视化数据库管理）
+```
+
+---
+
+## Cloudflare Workers 部署
+
+本项目支持部署到 Cloudflare Workers，使用 [OpenNextJS Cloudflare](https://opennext.js.org/cloudflare) 适配器和 Cloudflare D1 作为生产数据库。
+
+### 架构说明
+
+项目采用双数据库架构，运行时自动检测环境：
+
+- **本地开发**: 使用 better-sqlite3 驱动的 SQLite 文件数据库
+- **Cloudflare Workers**: 使用 Cloudflare D1 边缘数据库
+
+两种后端共用相同的 Drizzle ORM Schema 和迁移文件，业务逻辑无需修改。
+
+### 前置条件
+
+- [Cloudflare 账号](https://dash.cloudflare.com)
+- 已安装 [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/)（项目依赖中已包含）
+- 已登录 Wrangler: `npx wrangler login`
+
+### 部署步骤
+
+#### 1. 创建 D1 数据库
+
+```bash
+npx wrangler d1 create sub-converter
+```
+
+记录输出中的 `database_id`。
+
+#### 2. 配置 wrangler.jsonc
+
+编辑 `wrangler.jsonc`，将 `database_id` 填入：
+
+```jsonc
+"d1_databases": [
+  {
+    "binding": "DB",
+    "database_name": "sub-converter",
+    "database_id": "<你的 database_id>"
+  }
+]
+```
+
+#### 3. 执行远程数据库迁移
+
+```bash
+pnpm run db:migrate:d1:remote
+```
+
+#### 4. 构建并部署
+
+```bash
+# 构建 Worker
+pnpm run cf:build
+
+# 本地预览（可选）
+pnpm run cf:preview
+
+# 部署到 Cloudflare Workers
+pnpm run cf:deploy
+```
+
+### 部署相关命令
+
+```bash
+pnpm run cf:build              # 构建 OpenNext Worker 输出
+pnpm run cf:preview            # 本地预览 Worker
+pnpm run cf:deploy             # 部署到 Cloudflare Workers
+pnpm run db:migrate:d1:local   # 迁移本地 D1 数据库
+pnpm run db:migrate:d1:remote  # 迁移远程 D1 数据库
 ```
 
 ---
@@ -151,14 +225,17 @@ sub-converter/
 │   ├── tag-input.tsx        # 标签输入组件
 │   └── providers.tsx        # tRPC / React Query Provider
 ├── data/                    # SQLite 数据库文件（被 .gitignore 忽略）
-└── drizzle/                 # 数据库迁移文件
+├── drizzle/                 # 数据库迁移文件
+├── wrangler.jsonc           # Cloudflare Worker 配置
+├── open-next.config.ts      # OpenNextJS Cloudflare 适配器配置
+└── cloudflare-env.d.ts      # Cloudflare D1 类型声明
 ```
 
 ---
 
 ## 数据安全说明
 
-- 节点凭证（密码、UUID 等）以明文 JSON 存储在本地 SQLite 数据库中，请确保服务器访问安全
+- 节点凭证（密码、UUID 等）以明文 JSON 存储在数据库中（本地 SQLite 或 Cloudflare D1），请确保服务器访问安全
 - 订阅 Token 为随机 16 字节十六进制字符串，可随时在用户管理中重新生成
 - 建议在反向代理层（如 Nginx）添加访问控制，避免管理界面暴露在公网
 
@@ -170,4 +247,4 @@ MIT
 
 ---
 
-> 本项目由 [Claude Sonnet 4.6](https://www.anthropic.com/claude) 完全生成，包括所有代码、配置与文档。
+> 本项目由 [Claude](https://www.anthropic.com/claude) 完全生成，包括所有代码、配置与文档。

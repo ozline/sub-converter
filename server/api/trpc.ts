@@ -4,9 +4,11 @@ import { ZodError } from "zod";
 import { getDb } from "@/server/db";
 
 export const createTRPCContext = async () => {
-  const db = getDb();
+  const db = await getDb();
   return { db };
 };
+
+export type TRPCContext = Awaited<ReturnType<typeof createTRPCContext>>;
 
 const t = initTRPC.context<typeof createTRPCContext>().create({
   transformer: superjson,

@@ -14,7 +14,7 @@ const SubconverterInputSchema = z.object({
       udp: z.boolean().default(true),
       sort: z.boolean().default(false),
     })
-    .default({}),
+    .default({ target: "clash", emoji: true, udp: true, sort: false }),
 });
 
 export const subconvertersRouter = createTRPCRouter({

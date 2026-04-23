@@ -42,3 +42,7 @@ next-env.d.ts
 
 # database
 /data/
+
+# cloudflare
+.wrangler/
+.open-next/

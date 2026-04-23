@@ -1,0 +1,26 @@
+{
+  // ── Basic Worker settings ─────────────────────────────────────────────────
+  "name": "sub-converter",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-04-01",
+  // nodejs_compat enables Node.js built-ins (crypto, path, buffer, etc.)
+  // nodejs_compat_v2 is required by OpenNextJS >= 1.0
+  "compatibility_flags": ["nodejs_compat"],
+
+  // ── Static assets ─────────────────────────────────────────────────────────
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+
+  // ── D1 database binding ───────────────────────────────────────────────────
+  // Run `wrangler d1 create sub-converter` to create the database and
+  // paste the generated `database_id` below.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sub-converter",
+      "database_id": "YOUR_DATABASE_ID_HERE"
+    }
+  ]
+}
